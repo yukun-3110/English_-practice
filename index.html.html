@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Pronounce - 英語発音トレーナー</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--panel2:#1b2940;--text:#f4f7fb;--muted:#a9b7ca;--line:#2b3b54;--accent:#73d7bd;--blue:#83b7ff;--red:#ff9b9b;--yellow:#ffd27a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2c,var(--bg) 38%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:720px;margin:auto;padding:22px 16px calc(36px + env(safe-area-inset-bottom))}
+header{padding:10px 2px 18px}h1{font-size:27px;margin:0 0 4px;letter-spacing:-.5px}.sub{color:var(--muted);font-size:13px}
+.card{background:rgba(20,31,49,.96);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 8px 28px #0002}
+h2{font-size:16px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);margin-top:7px}
+textarea,input,select{width:100%;background:#0e1828;color:var(--text);border:1px solid #34465f;border-radius:12px;padding:13px;font:inherit;outline:none}
+textarea{min-height:112px;resize:vertical}textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1;min-width:0}
+button{border:0;border-radius:12px;padding:12px 13px;font:600 14px inherit;cursor:pointer;background:var(--accent);color:#09221c;min-height:45px}
+button.secondary{background:#263750;color:var(--text);border:1px solid #3a4d68}button.warn{background:#59343a;color:#ffe3e3}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}.field{margin:10px 0}
+.pill{display:inline-block;border-radius:99px;padding:5px 9px;background:#203b3b;color:var(--accent);font-size:11px;font-weight:700}
+.result{background:#0e1828;border:1px solid var(--line);border-radius:12px;padding:13px;min-height:48px;white-space:pre-wrap;overflow-wrap:anywhere}
+.meter{height:9px;background:#26364d;border-radius:20px;overflow:hidden;margin:10px 0}.meter>div{height:100%;width:0;background:linear-gradient(90deg,#f4c66e,#73d7bd);transition:width .25s}
+.score{font-size:35px;font-weight:800;letter-spacing:-1px}.muted{color:var(--muted)}.good{color:var(--accent)}.bad{color:var(--red)}.warntext{color:var(--yellow)}
+.wordlist{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.word{padding:6px 9px;border-radius:8px;background:#29384d;font-size:13px}.word.miss{background:#53353b;color:#ffd5d5}.word.extra{background:#4c422d;color:#ffe4ad}
+#recordStatus{font-size:13px;color:var(--muted);margin-top:9px}.footer{font-size:11px;color:var(--muted);padding:12px 3px;line-height:1.6}
+details{color:var(--muted);font-size:13px}summary{cursor:pointer;color:var(--text);font-weight:600}
+@media(min-width:600px){main{padding-top:32px}.actions{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="pill">FREE • iPHONE WEB APP</div>
+  <h1>Pronounce</h1>
+  <div class="sub">英語発音トレーナー · 聞く・話す・比べる</div>
+</header>
+
+<section class="card">
+  <h2>1. 練習する英文</h2>
+  <textarea id="target" spellcheck="false">Since C_METER_ILL_STEP is used in Gateway Control, should it also be added to Receive Data?</textarea>
+  <div class="row" style="margin-top:10px">
+    <div><label for="accent">英語の種類</label><select id="accent"><option value="en-US">アメリカ英語</option><option value="en-GB">イギリス英語</option></select></div>
+    <div><label for="rate">読み上げ速度 <span id="rateVal">0.85x</span></label><input id="rate" type="range" min=".55" max="1.15" step=".05" value=".85"></div>
+  </div>
+  <div class="actions">
+    <button id="speak">🔊 お手本を聞く</button>
+    <button class="secondary" id="slow">🐢 ゆっくり聞く</button>
+    <button class="secondary" id="stop">■ 停止</button>
+  </div>
+  <div class="hint">音声はiPhoneに搭載された音声読み上げ機能を利用します。利用できる声は端末の設定に依存します。</div>
+</section>
+
+<section class="card">
+  <h2>2. 自分の発音を録音・文字起こし</h2>
+  <div class="actions">
+    <button id="record">🎙 録音して認識</button>
+    <button class="secondary" id="stopRecord" disabled>録音・認識を終了</button>
+  </div>
+  <div id="recordStatus" role="status">マイクを使うには許可が必要です。静かな場所で英文を読んでください。</div>
+  <div class="field"><label>認識された英文（必要なら手動修正できます）</label><textarea id="transcript" placeholder="ここに認識結果が表示されます"></textarea></div>
+  <div class="row">
+    <button class="secondary" id="playRecording" disabled>▶ 録音を再生</button>
+    <button class="secondary" id="clearRecording">録音を消去</button>
+  </div>
+  <audio id="audioPlayback" controls style="width:100%;margin-top:10px;display:none"></audio>
+  <div class="hint">音声認識が利用できない場合でも、録音と再生は対応ブラウザで利用できます。録音データはこのページ内で扱い、サーバーにはアップロードしません。音声認識の処理先はブラウザ・OSの仕様に依存します。</div>
+</section>
+
+<section class="card">
+  <h2>3. お手本と比較</h2>
+  <button id="compare" style="width:100%">英文を比較して評価する</button>
+  <div id="comparison" style="margin-top:14px">
+    <div class="muted" style="font-size:13px">録音後、または認識結果を入力して比較してください。</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>4. 発音のコツ</h2>
+  <div id="tips" class="muted" style="font-size:13px">比較すると、聞き間違いやすい音・強弱・つながりの練習ポイントを日本語で表示します。</div>
+</section>
+
+<section class="card">
+  <details>
+    <summary>無料で使うための注意点・使い方</summary>
+    <ul>
+      <li>Safariでこのファイルを開いて利用してください。マイク機能はHTTPS環境での利用が必要な場合があります。</li>
+      <li>音声認識APIはiOS Safariで利用できない場合があります。その場合は、録音した音声を聞きながら、認識結果欄に自分で英文を入力して比較できます。</li>
+      <li>評価点は文字起こしの一致度をもとにした練習用の目安です。音素・アクセント・イントネーションを測定する専門的な発音採点ではありません。</li>
+      <li>完全無料を維持するため、外部の有料AI/APIには接続していません。</li>
+    </ul>
+  </details>
+</section>
+<div class="footer">Pronounce · 個人練習用<br>発音評価は文字起こしの一致度に基づく参考値です。正確な発音診断を保証するものではありません。</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let recognition=null, mediaRecorder=null, chunks=[], audioUrl=null, stream=null, recognizing=false;
+const target=()=>$('target').value.trim();
+function speak(rateOverride){
+  const text=target(); if(!text){alert('練習する英文を入力してください');return}
+  if(!('speechSynthesis' in window)){alert('このブラウザは音声読み上げに対応していません');return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang=$('accent').value;u.rate=rateOverride||Number($('rate').value);
+  const voices=speechSynthesis.getVoices();
+  const exact=voices.find(v=>v.lang===u.lang)||voices.find(v=>v.lang.toLowerCase().startsWith(u.lang.slice(0,2).toLowerCase()));
+  if(exact)u.voice=exact;
+  speechSynthesis.speak(u);
+}
+$('speak').onclick=()=>speak();$('slow').onclick=()=>speak(.65);$('stop').onclick=()=>speechSynthesis.cancel();
+$('rate').oninput=()=>{$('rateVal').textContent=Number($('rate').value).toFixed(2)+'x'};
+function normalize(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean)}
+function levenshtein(a,b){
+ const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);
+ for(let j=0;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[a.length][b.length]
+}
+function compare(){
+ const a=normalize(target()),b=normalize($('transcript').value);
+ if(!a.length||!b.length){$('comparison').innerHTML='<div class="warntext">お手本の英文と認識結果の両方を用意してください。</div>';return}
+ const dist=levenshtein(a,b),score=Math.max(0,Math.round((1-dist/Math.max(a.length,b.length))*100));
+ let i=0,j=0,miss=[],extra=[],matched=0;
+ // Sequence alignment for understandable word-level differences
+ const dp=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+ for(let x=0;x<=a.length;x++)dp[x][0]=x;
+ for(let y=0;y<=b.length;y++)dp[0][y]=y;
+ for(let x=1;x<=a.length;x++)for(let y=1;y<=b.length;y++)dp[x][y]=Math.min(dp[x-1][y]+1,dp[x][y-1]+1,dp[x-1][y-1]+(a[x-1]===b[y-1]?0:1));
+ while(i<a.length||j<b.length){
+  if(i<a.length&&j<b.length&&a[i]===b[j]){matched++;i++;j++}
+  else if(i<a.length&&j<b.length&&dp[i+1][j+1]===dp[i][j]+1){miss.push(a[i]+' → '+b[j]);i++;j++}
+  else if(i<a.length&&dp[i+1][j]===dp[i][j]+1){miss.push(a[i]);i++}
+  else {extra.push(b[j]);j++}
+ }
+ const level=score>=90?'かなり一致':score>=70?'おおむね一致':score>=45?'練習ポイントあり':'もう一度ゆっくり練習';
+ const mismatch=miss.length?miss.map(x=>'<span class="word miss">'+esc(x)+'</span>').join(''):'<span class="good">単語の違いは見つかりませんでした</span>';
+ const extras=extra.length?extra.map(x=>'<span class="word extra">'+esc(x)+'</span>').join(''):'';
+ $('comparison').innerHTML=`<div class="row" style="align-items:center"><div><div class="score">${score}<span style="font-size:16px"> / 100</span></div><div class="muted" style="font-size:12px">文字起こし一致度の目安</div></div><div style="text-align:right"><b class="${score>=80?'good':score>=55?'warntext':'bad'}">${level}</b><div class="muted" style="font-size:12px">${matched} / ${a.length}語が一致</div></div></div><div class="meter"><div style="width:${score}%"></div></div><div style="font-size:13px;margin-top:13px"><b>違いがある単語</b><div class="wordlist">${mismatch}</div>${extras?'<div style="margin-top:10px"><b>余分に認識された単語</b><div class="wordlist">'+extras+'</div></div>':''}</div>`;
+ const unique=[...new Set(miss.map(x=>x.split(' → ')[0]))];
+ let advice=[];
+ if(score===100)advice.push('文字起こしはお手本と一致しています。次は、単語単位ではなく英文全体のリズムと強弱を意識してみましょう。');
+ else {
+  advice.push('赤い単語を中心に、まずは1語ずつ区切って発音し、その後に前後の単語とつなげて練習しましょう。');
+  if(unique.some(w=>/th/.test(w)))advice.push('「th」は舌先を上下の歯の間に軽く出し、息を通します。');
+  if(unique.some(w=>/r/.test(w)))advice.push('「r」は舌先を上あごにつけず、舌を少し後ろに引きます。');
+  if(unique.some(w=>/l/.test(w)))advice.push('「l」は舌先を上の歯ぐき付近につけて発音します。');
+  if(unique.some(w=>/v|w/.test(w)))advice.push('「v」は上の歯を下唇に軽く当て、「w」は唇を丸めて始めます。');
+  if(unique.some(w=>/s|z/.test(w)))advice.push('「s」は息だけ、「z」は声帯を振動させる音です。');
+  advice.push('認識結果の違いは、発音だけでなく周囲の雑音・マイク・音声認識の誤りでも起こります。');
+ }
+ $('tips').innerHTML=advice.map(x=>'• '+esc(x)).join('<br>');
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('compare').onclick=compare;
+$('record').onclick=async()=>{
+ if(recognizing)return;
+ $('recordStatus').textContent='マイクへのアクセスを確認しています…';
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];
+  const mime=MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':(MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'');
+  mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  mediaRecorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:mediaRecorder.mimeType||'audio/mp4'});
+   if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(blob);
+   $('audioPlayback').src=audioUrl;$('audioPlayback').style.display='block';$('playRecording').disabled=false;
+   stream.getTracks().forEach(t=>t.stop());stream=null;
+  };
+  mediaRecorder.start();
+  recognizing=true;$('record').disabled=true;$('stopRecord').disabled=false;
+  startRecognition();
+ }catch(e){$('recordStatus').textContent='マイクを開始できませんでした。Safariで開き、HTTPSとマイク許可を確認してください。';}
+};
+function startRecognition(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('recordStatus').textContent='録音中です。残念ながらこのSafariでは音声認識に対応していないようです。録音後、認識結果欄に聞き取った英文を入力できます。';return}
+ try{
+  recognition=new SR();recognition.lang=$('accent').value;recognition.continuous=true;recognition.interimResults=true;
+  let finalText='';
+  recognition.onresult=e=>{
+   let interim='';
+   for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;if(e.results[k].isFinal)finalText+=t+' ';else interim+=t}
+   $('transcript').value=(finalText+interim).trim();
+   $('recordStatus').textContent='録音・音声認識中です。読み終えたら「終了」を押してください。';
+  };
+  recognition.onerror=e=>{$('recordStatus').textContent='音声認識の状態: '+e.error+'。録音は続けられます。'};
+  recognition.onend=()=>{if(recognizing){try{recognition.start()}catch(e){}}};
+  recognition.start();
+  $('recordStatus').textContent='録音・音声認識中です。英文を読み上げてください。';
+ }catch(e){$('recordStatus').textContent='音声認識を開始できません。録音後に手入力してください。'}
+}
+$('stopRecord').onclick=()=>{
+ recognizing=false;
+ if(recognition){recognition.onend=null;try{recognition.stop()}catch(e){}}
+ if(mediaRecorder&&mediaRecorder.state!=='inactive')mediaRecorder.stop();
+ $('record').disabled=false;$('stopRecord').disabled=true;
+ $('recordStatus').textContent='録音を終了しました。文字起こしを確認し、比較ボタンを押してください。';
+};
+$('playRecording').onclick=()=>{if(audioUrl)$('audioPlayback').play()};
+$('clearRecording').onclick=()=>{
+ $('transcript').value='';$('audioPlayback').pause();$('audioPlayback').removeAttribute('src');$('audioPlayback').style.display='none';$('playRecording').disabled=true;
+ if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=null;chunks=[];$('recordStatus').textContent='録音と認識結果を消去しました。';
+};
+window.addEventListener('beforeunload',()=>{speechSynthesis.cancel();if(stream)stream.getTracks().forEach(t=>t.stop());if(audioUrl)URL.revokeObjectURL(audioUrl)});
+</script>
+</body>
+</html>
